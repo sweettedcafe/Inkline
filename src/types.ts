@@ -15,6 +15,9 @@ export interface BookChapter {
 export interface BookPage {
   pageNumber: number;
   rows: string[];
+  imageDataUrl?: string;
+  hasImages?: boolean;
+  isImageOnly?: boolean;
 }
 
 export interface BookRecord {

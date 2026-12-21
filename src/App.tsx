@@ -158,12 +158,15 @@ export default function App() {
     }
   }, [prefs]);
 
-  // Persist books metadata (without bulky PDF chapter arrays in localStorage)
+  // Persist books metadata (without bulky PDF chapter arrays or base64 covers in localStorage)
   useEffect(() => {
     try {
-      const compactBooks = books.map((b) =>
-        b.sourceType === 'pdf' ? { ...b, chapters: [] } : b,
-      );
+      const compactBooks = books.map((b) => {
+        const nextCover = b.coverUrl?.startsWith('data:') ? undefined : b.coverUrl;
+        return b.sourceType === 'pdf'
+          ? { ...b, chapters: [], coverUrl: nextCover }
+          : { ...b, coverUrl: nextCover };
+      });
       localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(compactBooks));
     } catch {
       // ignore
@@ -186,17 +189,21 @@ export default function App() {
     }
   }, [collections]);
 
-  // Rehydrate locally stored PDF chapters from IndexedDB on boot
+  // Rehydrate locally stored PDF chapters & cover thumbnails from IndexedDB on boot
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const pdfBooks = books.filter((b) => b.sourceType === 'pdf' && b.chapters.length === 0);
+      const pdfBooks = books.filter(
+        (b) => b.sourceType === 'pdf' && (b.chapters.length === 0 || !b.coverUrl),
+      );
       if (pdfBooks.length === 0) return;
       const hydrated = await Promise.all(
         books.map(async (b) => {
-          if (b.sourceType !== 'pdf' || b.chapters.length > 0) return b;
-          const chs = await loadBookChaptersLocally(b.id);
-          return chs && chs.length > 0 ? { ...b, chapters: chs } : b;
+          if (b.sourceType !== 'pdf' || (b.chapters.length > 0 && b.coverUrl)) return b;
+          const chs = b.chapters.length > 0 ? b.chapters : await loadBookChaptersLocally(b.id);
+          if (!chs || chs.length === 0) return b;
+          const restoredCover = b.coverUrl || chs[0]?.pages?.[0]?.imageDataUrl;
+          return { ...b, chapters: chs, coverUrl: restoredCover };
         }),
       );
       if (!cancelled) setBooks(hydrated);

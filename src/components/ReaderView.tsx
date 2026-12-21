@@ -9,10 +9,12 @@ import {
   EyeOff,
   Heart,
   Highlighter,
+  Image as ImageIcon,
   MessageSquare,
   Minus,
   Plus,
   RotateCcw,
+  Search,
   Share2,
   X,
 } from 'lucide-react';
@@ -93,6 +95,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [activeRow, setActiveRow] = useState<number | null>(book.bookmarkRowIndex);
   const [fontSize, setFontSize] = useState<number>(18);
   const [showChaptersDrawer, setShowChaptersDrawer] = useState(false);
+  const [chapterSearch, setChapterSearch] = useState('');
+  const [pageViewMode, setPageViewMode] = useState<'both' | 'image' | 'text'>('both');
   const [bookmarkToast, setBookmarkToast] = useState('');
 
   // Side note / highlight drawer state
@@ -114,6 +118,24 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   }, [book.id]);
 
   const currentPage = currentChapter?.pages[pageIdx] ?? currentChapter?.pages[0];
+  const hasPageImage = Boolean(currentPage?.imageDataUrl);
+  const isImageOnlyPage = Boolean(currentPage?.isImageOnly && hasPageImage);
+  const effectiveViewMode: 'both' | 'image' | 'text' = isImageOnlyPage
+    ? 'image'
+    : hasPageImage
+      ? pageViewMode
+      : 'text';
+
+  const filteredChapters = useMemo(() => {
+    const q = chapterSearch.trim().toLowerCase();
+    if (!q) return book.chapters;
+    return book.chapters.filter(
+      (ch) =>
+        ch.title.toLowerCase().includes(q) ||
+        String(ch.startPage).includes(q) ||
+        String(ch.endPage).includes(q),
+    );
+  }, [book.chapters, chapterSearch]);
 
   const bookHighlightsForPage = useMemo(() => {
     return highlights.filter(
@@ -139,6 +161,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     setPageIdx(boundedP);
     setActiveRow(null);
     setShowChaptersDrawer(false);
+    setChapterSearch('');
 
     onUpdateBookProgress({
       ...book,
@@ -403,120 +426,224 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
       {/* Chapter Drawer Panel */}
       {showChaptersDrawer && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#171B22] p-4 space-y-2">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-              Table of Chapters
-            </h2>
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#171B22] p-4 sm:p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                Table of Chapters
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {book.chapters.length} chapter{book.chapters.length === 1 ? '' : 's'} · Jump directly by title or page
+              </p>
+            </div>
             <button
               onClick={() => setShowChaptersDrawer(false)}
-              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               aria-label="Close chapters list"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {book.chapters.map((ch) => {
-              const done = ch.index < book.completedChapters;
-              const isCurrent = ch.index === chapterIdx;
-              return (
-                <button
-                  key={ch.index}
-                  onClick={() => goToChapter(ch.index, 0)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-lg text-left text-xs transition-colors border ${
-                    isCurrent
-                      ? 'border-[#1E3A5F] bg-[#1E3A5F]/5 dark:border-[#6CA0DC] dark:bg-[#6CA0DC]/10 text-slate-900 dark:text-slate-50 font-medium'
-                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                  }`}
-                >
-                  <span className="truncate pr-2">{ch.title}</span>
-                  <span className="shrink-0 tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
-                    {done ? 'Done · ' : ''}p. {ch.startPage}
-                  </span>
-                </button>
-              );
-            })}
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={chapterSearch}
+              onChange={(e) => setChapterSearch(e.target.value)}
+              placeholder="Search chapters by title or page..."
+              className="w-full min-h-[40px] pl-9 pr-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0E1116] text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/40"
+            />
+            {chapterSearch && (
+              <button
+                type="button"
+                onClick={() => setChapterSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Clear chapter search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
+
+          {filteredChapters.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              No chapters match “{chapterSearch}”.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
+              {filteredChapters.map((ch) => {
+                const done = ch.index < book.completedChapters;
+                const isCurrent = ch.index === chapterIdx;
+                const pageRange =
+                  ch.startPage === ch.endPage
+                    ? `p. ${ch.startPage}`
+                    : `p. ${ch.startPage}–${ch.endPage}`;
+                return (
+                  <button
+                    key={ch.index}
+                    onClick={() => goToChapter(ch.index, 0)}
+                    className={`flex items-start justify-between gap-3 px-3.5 py-2.5 min-h-[44px] rounded-lg text-left text-xs transition-colors border ${
+                      isCurrent
+                        ? 'border-[#1E3A5F] bg-[#1E3A5F]/5 dark:border-[#6CA0DC] dark:bg-[#6CA0DC]/10 text-slate-900 dark:text-slate-50 font-medium'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <span className="leading-snug break-words">{ch.title}</span>
+                    <span className="shrink-0 tabular-nums text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap pt-0.5">
+                      {done ? 'Done · ' : ''}{pageRange}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
       {/* Main Reading Sheet */}
       <article className="mx-auto max-w-[760px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#171B22] px-5 py-8 sm:px-12 sm:py-12 space-y-6">
-        <header className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-4 border-b border-slate-100 dark:border-slate-800">
-          <span className="truncate pr-2">{currentChapter.title}</span>
-          <span className="tabular-nums shrink-0">
-            Page {currentPage?.pageNumber} of {book.totalPages}
+        <header className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <span className="leading-snug min-w-0 flex-1 pr-2 font-medium text-slate-700 dark:text-slate-200">
+            {currentChapter.title}
           </span>
+          <div className="flex items-center gap-3 shrink-0">
+            {hasPageImage && !isImageOnlyPage && (
+              <div
+                className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden"
+                role="group"
+                aria-label="Page display mode"
+              >
+                {(
+                  [
+                    { id: 'both', label: 'Both' },
+                    { id: 'image', label: 'Image' },
+                    { id: 'text', label: 'Text' },
+                  ] as const
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setPageViewMode(mode.id)}
+                    className={`px-2.5 py-1 min-h-[30px] text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      pageViewMode === mode.id
+                        ? 'bg-[#1E3A5F] text-white dark:bg-[#2F5B8F]'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="tabular-nums shrink-0 whitespace-nowrap">
+              Page {currentPage?.pageNumber} of {book.totalPages}
+            </span>
+          </div>
         </header>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {focusRowEnabled
-            ? 'Hover or tap any row to highlight what you are reading. Click the row to save a quote, add a side note, or share.'
-            : 'Focus row highlight is off. Tap any paragraph to highlight a quote or add a side note.'}
-        </p>
-
-        <div className="space-y-2.5 font-reader leading-[1.78] text-slate-900 dark:text-[#EEF0F4]">
-          {currentPage?.rows.map((rowText, rowIdx) => {
-            const savedHl = findHighlightForRow(rowIdx);
-            const isRowFocused = focusRowEnabled && activeRow === rowIdx;
-            const isBookmarkedRow =
-              isCurrentPageBookmarked && book.bookmarkRowIndex === rowIdx;
-
-            const bgClass = savedHl
-              ? HIGHLIGHT_STYLES[savedHl.highlightColor].rowClass
-              : isRowFocused
-                ? 'bg-[#EEF3F9] dark:bg-[#1F2C3D]'
-                : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30';
-
-            return (
-              <div
-                key={`${currentPage.pageNumber}-${rowIdx}`}
-                onMouseEnter={() => {
-                  if (focusRowEnabled) setActiveRow(rowIdx);
-                }}
-                onClick={() => openActionForRow(rowIdx, rowText)}
-                onTouchStart={() => {
-                  if (focusRowEnabled) setActiveRow(rowIdx);
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    openActionForRow(rowIdx, rowText);
-                  }
-                }}
-                className={`reader-row relative rounded-xl px-3.5 py-2.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A5F] ${bgClass}`}
-                style={{ fontSize: `${fontSize}px` }}
-              >
-                <p>{rowText}</p>
-                {(savedHl || isBookmarkedRow) && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] font-sans text-slate-600 dark:text-slate-300">
-                    {isBookmarkedRow && (
-                      <span className="inline-flex items-center gap-1 text-[#1E3A5F] dark:text-[#EAB308]">
-                        <Bookmark className="w-3 h-3 fill-current" />
-                        Saved bookmark
-                      </span>
-                    )}
-                    {savedHl && (
-                      <span className="inline-flex items-center gap-1">
-                        <Highlighter className="w-3 h-3" />
-                        Highlighted{savedHl.noteText ? ' · Side note attached' : ''}
-                      </span>
-                    )}
-                    {savedHl?.isFavorite && (
-                      <span className="inline-flex items-center gap-1">
-                        <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
-                        Favorite
-                      </span>
-                    )}
-                  </div>
-                )}
+        {/* Embedded PDF Page Picture / Illustration */}
+        {(effectiveViewMode === 'both' || effectiveViewMode === 'image') &&
+          currentPage?.imageDataUrl && (
+            <figure className="space-y-2">
+              <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white">
+                <img
+                  src={currentPage.imageDataUrl}
+                  alt={`${book.title} — Page ${currentPage.pageNumber}`}
+                  className="w-full h-auto block select-none"
+                />
               </div>
-            );
-          })}
-        </div>
+              {isImageOnlyPage && (
+                <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pt-1">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                    Illustrated or scanned page · Original PDF layout shown
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveBookmark}
+                    className="inline-flex items-center gap-1 text-[#1E3A5F] dark:text-[#7FB2EC] font-medium hover:underline whitespace-nowrap shrink-0"
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    Bookmark this page
+                  </button>
+                </figcaption>
+              )}
+            </figure>
+          )}
+
+        {(effectiveViewMode === 'both' || effectiveViewMode === 'text') &&
+          (currentPage?.rows.length ?? 0) > 0 && (
+            <>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {focusRowEnabled
+                  ? 'Hover or tap any row to highlight what you are reading. Click the row to save a quote, add a side note, or share.'
+                  : 'Focus row highlight is off. Tap any paragraph to highlight a quote or add a side note.'}
+              </p>
+
+              <div className="space-y-2.5 font-reader leading-[1.78] text-slate-900 dark:text-[#EEF0F4]">
+                {currentPage?.rows.map((rowText, rowIdx) => {
+                  const savedHl = findHighlightForRow(rowIdx);
+                  const isRowFocused = focusRowEnabled && activeRow === rowIdx;
+                  const isBookmarkedRow =
+                    isCurrentPageBookmarked && book.bookmarkRowIndex === rowIdx;
+
+                  const bgClass = savedHl
+                    ? HIGHLIGHT_STYLES[savedHl.highlightColor].rowClass
+                    : isRowFocused
+                      ? 'bg-[#EEF3F9] dark:bg-[#1F2C3D]'
+                      : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30';
+
+                  return (
+                    <div
+                      key={`${currentPage.pageNumber}-${rowIdx}`}
+                      onMouseEnter={() => {
+                        if (focusRowEnabled) setActiveRow(rowIdx);
+                      }}
+                      onClick={() => openActionForRow(rowIdx, rowText)}
+                      onTouchStart={() => {
+                        if (focusRowEnabled) setActiveRow(rowIdx);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openActionForRow(rowIdx, rowText);
+                        }
+                      }}
+                      className={`reader-row relative rounded-xl px-3.5 py-2.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A5F] ${bgClass}`}
+                      style={{ fontSize: `${fontSize}px` }}
+                    >
+                      <p>{rowText}</p>
+                      {(savedHl || isBookmarkedRow) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] font-sans text-slate-600 dark:text-slate-300">
+                          {isBookmarkedRow && (
+                            <span className="inline-flex items-center gap-1 text-[#1E3A5F] dark:text-[#EAB308]">
+                              <Bookmark className="w-3 h-3 fill-current" />
+                              Saved bookmark
+                            </span>
+                          )}
+                          {savedHl && (
+                            <span className="inline-flex items-center gap-1">
+                              <Highlighter className="w-3 h-3" />
+                              Highlighted{savedHl.noteText ? ' · Side note attached' : ''}
+                            </span>
+                          )}
+                          {savedHl?.isFavorite && (
+                            <span className="inline-flex items-center gap-1">
+                              <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
+                              Favorite
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
         {/* Page Navigation Footer */}
         <footer className="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">

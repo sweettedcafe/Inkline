@@ -123,7 +123,7 @@ export async function fetchUserLibrary(userId: string): Promise<{
         author: data.author,
         publicationYear: data.publicationYear || '',
         category: data.category || 'Book',
-        coverUrl: catalog?.coverUrl,
+        coverUrl: catalog?.coverUrl ?? localChapters?.[0]?.pages?.[0]?.imageDataUrl,
         description: catalog?.description ?? `Locally stored PDF (${data.fileName || 'book.pdf'})`,
         totalChapters: data.totalChapters,
         completedChapters: data.completedChapters,

@@ -198,18 +198,41 @@ export async function importOnlineBookIntoInkline(
   }
 
   const pagesPerChapter = pages.length <= 6 ? 2 : 4;
+  const headingRx =
+    /^(?:CHAPTER|BOOK|PART|LETTER|PROLOGUE|EPILOGUE|PREFACE|INTRODUCTION|ACT|SCENE)\s+(?:[IVXLCDM]+|\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE)?[:.\s—–-]*[^.]{0,55}/i;
+
   const chapters: BookChapter[] = [];
-  for (let i = 0; i < pages.length; i += pagesPerChapter) {
-    const chPages = pages.slice(i, i + pagesPerChapter);
-    const chIndex = chapters.length;
+  let pendingStartIdx = 0;
+  let pendingTitle = 'Opening';
+
+  const flushChapter = (endIdxExclusive: number, title: string) => {
+    const chPages = pages.slice(pendingStartIdx, endIdxExclusive);
+    if (chPages.length === 0) return;
     chapters.push({
-      index: chIndex,
-      title: `Chapter ${chIndex + 1} · Pages ${chPages[0].pageNumber}–${chPages[chPages.length - 1].pageNumber}`,
+      index: chapters.length,
+      title: sanitizeString(title, FIELD_LIMITS.CHAPTER_TITLE_MAX),
       startPage: chPages[0].pageNumber,
       endPage: chPages[chPages.length - 1].pageNumber,
       pages: chPages,
     });
+  };
+
+  for (let i = 0; i < pages.length; i++) {
+    const sample = pages[i].rows.slice(0, 2).join(' ');
+    const match = sample.match(headingRx);
+    if (match && match[0].trim().length >= 4 && i > pendingStartIdx) {
+      flushChapter(i, pendingTitle);
+      pendingStartIdx = i;
+      pendingTitle = match[0].replace(/\s+/g, ' ').trim();
+    } else if (i === 0 && match && match[0].trim().length >= 4) {
+      pendingTitle = match[0].replace(/\s+/g, ' ').trim();
+    } else if (i - pendingStartIdx >= pagesPerChapter * 2 && !sample.match(headingRx)) {
+      flushChapter(i, pendingTitle);
+      pendingStartIdx = i;
+      pendingTitle = `Section ${chapters.length + 1} · Pages ${pages[i].pageNumber}–${pages[Math.min(pages.length - 1, i + pagesPerChapter - 1)].pageNumber}`;
+    }
   }
+  flushChapter(pages.length, pendingTitle);
 
   const nowIso = new Date().toISOString();
   const safeId = makeSafeId(`ia_${item.identifier.slice(0, 18)}`);
