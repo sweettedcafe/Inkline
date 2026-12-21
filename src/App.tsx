@@ -52,6 +52,7 @@ const STORAGE_KEYS = {
   highlights: 'talaan_highlights_v1',
   collections: 'talaan_collections_v1',
   prefs: 'talaan_prefs_v1',
+  freshStartFlag: 'inkline_fresh_start_v2',
 } as const;
 
 const DEFAULT_PREFS: UserPreferences = {
@@ -60,9 +61,22 @@ const DEFAULT_PREFS: UserPreferences = {
   defaultCitationStyle: 'editorial',
   privacyConsentAccepted: true,
   analyticsConsent: true,
-  readingStreakDays: 4,
-  totalChaptersRead: 3,
+  readingStreakDays: 0,
+  totalChaptersRead: 0,
 };
+
+function resetBookToBeginning(book: BookRecord): BookRecord {
+  return {
+    ...book,
+    completedChapters: 0,
+    currentPage: 1,
+    currentChapterIndex: 0,
+    bookmarkPage: 1,
+    bookmarkChapterIndex: 0,
+    bookmarkRowIndex: 0,
+    status: 'reading',
+  };
+}
 
 function readLocalJson<T>(key: string, fallback: T): T {
   try {
@@ -85,13 +99,39 @@ export default function App() {
   );
   const [books, setBooks] = useState<BookRecord[]>(() => {
     const stored = readLocalJson<BookRecord[] | null>(STORAGE_KEYS.books, null);
-    if (!stored || stored.length === 0) return PRELOADED_BOOKS;
-    // Ensure preloaded catalog books keep fresh cover URLs & chapters
+    const hasResetV2 = (() => {
+      try {
+        return localStorage.getItem(STORAGE_KEYS.freshStartFlag) === 'true';
+      } catch {
+        return true;
+      }
+    })();
+
+    if (!stored || stored.length === 0) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.freshStartFlag, 'true');
+      } catch {
+        // ignore
+      }
+      return PRELOADED_BOOKS;
+    }
+
     const preloadedMap = new Map(PRELOADED_BOOKS.map((b) => [b.id, b]));
-    return stored.map((b) => {
+    const hydrated = stored.map((b) => {
       const cat = preloadedMap.get(b.id);
-      return cat ? { ...b, coverUrl: cat.coverUrl, chapters: cat.chapters } : b;
+      const merged = cat ? { ...b, coverUrl: cat.coverUrl, chapters: cat.chapters } : b;
+      // One-time reset so any previously completed/seeded progress starts from the very beginning
+      return hasResetV2 ? merged : resetBookToBeginning(merged);
     });
+
+    if (!hasResetV2) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.freshStartFlag, 'true');
+      } catch {
+        // ignore
+      }
+    }
+    return hydrated;
   });
   const [highlights, setHighlights] = useState<HighlightRecord[]>(() =>
     readLocalJson<HighlightRecord[]>(STORAGE_KEYS.highlights, INITIAL_HIGHLIGHTS),
@@ -198,7 +238,34 @@ export default function App() {
           // Keep preloaded classics always available alongside synced books
           const cloudIds = new Set(cloud.books.map((b) => b.id));
           const missingPreloaded = PRELOADED_BOOKS.filter((b) => !cloudIds.has(b.id));
-          setBooks([...cloud.books, ...missingPreloaded]);
+          let mergedBooks = [...cloud.books, ...missingPreloaded];
+
+          const cloudResetKey = `inkline_cloud_reset_v2_${nextUser.uid}`;
+          const alreadyResetCloud = (() => {
+            try {
+              return localStorage.getItem(cloudResetKey) === 'true';
+            } catch {
+              return true;
+            }
+          })();
+
+          if (!alreadyResetCloud) {
+            mergedBooks = mergedBooks.map((b) => {
+              if (b.status === 'completed' || (b.isPreloaded && b.completedChapters > 0)) {
+                const reset = resetBookToBeginning(b);
+                saveBookCloud(nextUser.uid, reset).catch(() => {});
+                return reset;
+              }
+              return b;
+            });
+            try {
+              localStorage.setItem(cloudResetKey, 'true');
+            } catch {
+              // ignore
+            }
+          }
+
+          setBooks(mergedBooks);
           setHighlights(cloud.highlights);
           setCollections(cloud.collections);
         }
@@ -262,7 +329,11 @@ export default function App() {
   );
 
   const handleImportPdfBook = useCallback(
-    async (book: BookRecord, extractedHighlights: HighlightRecord[]) => {
+    async (
+      book: BookRecord,
+      extractedHighlights: HighlightRecord[],
+      openImmediately = false,
+    ) => {
       await saveBookChaptersLocally(book.id, book.chapters);
       setBooks((prev) => [book, ...prev]);
       if (extractedHighlights.length > 0) {
@@ -274,9 +345,41 @@ export default function App() {
           await saveHighlightCloud(user.uid, hl).catch(() => {});
         }
       }
+      if (openImmediately) {
+        setActiveBookId(book.id);
+        setActiveTab('reader');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
     [user],
   );
+
+  const handleResetBookProgress = useCallback(
+    (bookId: string) => {
+      setBooks((prev) =>
+        prev.map((b) => {
+          if (b.id !== bookId) return b;
+          const reset = resetBookToBeginning(b);
+          if (user) saveBookCloud(user.uid, reset).catch(() => {});
+          return reset;
+        }),
+      );
+    },
+    [user],
+  );
+
+  const handleResetCompletedBooks = useCallback(() => {
+    setBooks((prev) =>
+      prev.map((b) => {
+        if (b.status !== 'completed' && b.completedChapters === 0 && b.currentPage === 1) {
+          return b;
+        }
+        const reset = resetBookToBeginning(b);
+        if (user) saveBookCloud(user.uid, reset).catch(() => {});
+        return reset;
+      }),
+    );
+  }, [user]);
 
   const handleDeleteBook = useCallback(
     (bookId: string) => {
@@ -494,6 +597,8 @@ export default function App() {
             onOpenBook={openBook}
             onImportPdfBook={handleImportPdfBook}
             onDeleteBook={handleDeleteBook}
+            onResetBookProgress={handleResetBookProgress}
+            onResetCompletedBooks={handleResetCompletedBooks}
           />
         )}
 

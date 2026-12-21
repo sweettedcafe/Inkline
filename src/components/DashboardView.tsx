@@ -109,7 +109,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1E3A5F] text-white text-sm font-medium hover:bg-[#162C49] transition-colors whitespace-nowrap shrink-0"
               >
                 <BookOpen className="w-4 h-4 shrink-0" />
-                Resume {featuredBook.title.split(':')[0]}
+                {featuredBook.completedChapters > 0 || featuredBook.currentPage > 1
+                  ? `Resume ${featuredBook.title.split(':')[0]}`
+                  : `Read ${featuredBook.title.split(':')[0]}`}
               </button>
             )}
             <button

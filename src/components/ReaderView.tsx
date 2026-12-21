@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Minus,
   Plus,
+  RotateCcw,
   Share2,
   X,
 } from 'lucide-react';
@@ -192,6 +193,24 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     });
   };
 
+  const handleRestartBook = () => {
+    setChapterIdx(0);
+    setPageIdx(0);
+    setActiveRow(0);
+    onUpdateBookProgress({
+      ...book,
+      completedChapters: 0,
+      status: 'reading',
+      currentPage: 1,
+      currentChapterIndex: 0,
+      bookmarkPage: 1,
+      bookmarkChapterIndex: 0,
+      bookmarkRowIndex: 0,
+    });
+    setBookmarkToast('Reset to Chapter 1, Page 1');
+    setTimeout(() => setBookmarkToast(''), 2500);
+  };
+
   const openActionForRow = (rowIndex: number, text: string) => {
     setActiveRow(rowIndex);
     const existing = findHighlightForRow(rowIndex);
@@ -351,17 +370,28 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={handleToggleChapterComplete}
-          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-            isChapterMarkedDone
-              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-              : 'border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Check className="w-3.5 h-3.5" />
-          {isChapterMarkedDone ? 'Chapter Completed' : 'Mark Chapter Done'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {(book.completedChapters > 0 || book.currentPage > 1) && (
+            <button
+              onClick={handleRestartBook}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Start Over
+            </button>
+          )}
+          <button
+            onClick={handleToggleChapterComplete}
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              isChapterMarkedDone
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Check className="w-3.5 h-3.5" />
+            {isChapterMarkedDone ? 'Chapter Completed' : 'Mark Chapter Done'}
+          </button>
+        </div>
       </div>
 
       {bookmarkToast && (
