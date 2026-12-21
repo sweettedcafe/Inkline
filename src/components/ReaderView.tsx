@@ -168,6 +168,13 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       currentChapterIndex: boundedCh,
       currentPage: pNum,
     });
+
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   };
 
   const handleNextPage = () => {
