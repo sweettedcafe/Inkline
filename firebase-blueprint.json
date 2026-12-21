@@ -1,0 +1,324 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated reader profile, preferences, reading streak metadata, and RA 10173 privacy consent record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "focusRowEnabled": {
+          "type": "boolean"
+        },
+        "defaultCitationStyle": {
+          "type": "string",
+          "enum": ["editorial", "apa", "mla", "chicago"]
+        },
+        "privacyConsentAccepted": {
+          "type": "boolean"
+        },
+        "analyticsConsent": {
+          "type": "boolean"
+        },
+        "readingStreakDays": {
+          "type": "integer"
+        },
+        "totalChaptersRead": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "theme",
+        "focusRowEnabled",
+        "defaultCitationStyle",
+        "privacyConsentAccepted",
+        "analyticsConsent",
+        "readingStreakDays",
+        "totalChaptersRead",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserBook": {
+      "title": "UserBook",
+      "description": "Metadata and chapter/page reading progress for a catalog or locally uploaded PDF book.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "publicationYear": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "totalChapters": {
+          "type": "integer"
+        },
+        "completedChapters": {
+          "type": "integer"
+        },
+        "totalPages": {
+          "type": "integer"
+        },
+        "currentPage": {
+          "type": "integer"
+        },
+        "currentChapterIndex": {
+          "type": "integer"
+        },
+        "bookmarkPage": {
+          "type": "integer"
+        },
+        "bookmarkChapterIndex": {
+          "type": "integer"
+        },
+        "bookmarkRowIndex": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["reading", "completed"]
+        },
+        "isPreloaded": {
+          "type": "boolean"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["catalog", "pdf"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "author",
+        "publicationYear",
+        "category",
+        "totalChapters",
+        "completedChapters",
+        "totalPages",
+        "currentPage",
+        "currentChapterIndex",
+        "bookmarkPage",
+        "bookmarkChapterIndex",
+        "bookmarkRowIndex",
+        "status",
+        "isPreloaded",
+        "sourceType",
+        "fileName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Highlight": {
+      "title": "Highlight",
+      "description": "Highlighted book quote or passage with side note, attribution metadata, favorite flag, and collection membership.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "bookAuthor": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "publicationYear": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "chapterTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "rowIndex": {
+          "type": "integer"
+        },
+        "quoteText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "noteText": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "highlightColor": {
+          "type": "string",
+          "enum": ["amber", "sage", "sky", "rose"]
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "collectionIds": {
+          "type": "array",
+          "description": "Bounded array of up to 10 collection IDs."
+        },
+        "citationStyle": {
+          "type": "string",
+          "enum": ["editorial", "apa", "mla", "chicago"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "bookId",
+        "bookTitle",
+        "bookAuthor",
+        "publicationYear",
+        "chapterTitle",
+        "pageNumber",
+        "rowIndex",
+        "quoteText",
+        "noteText",
+        "highlightColor",
+        "isFavorite",
+        "collectionIds",
+        "citationStyle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Collection": {
+      "title": "Collection",
+      "description": "Custom reader-created collection used to organize favorite highlights and quotes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated profile, preferences, reading stats, and RA 10173 privacy consent record."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/UserBook" },
+      "description": "Reader library books with chapter progress and exact page/row bookmark state."
+    },
+    "/users/{userId}/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/Highlight" },
+      "description": "Extracted or selected highlights with side notes, favorites, and collection tags."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/Collection" },
+      "description": "Custom user collections for organizing saved highlights."
+    }
+  }
+}

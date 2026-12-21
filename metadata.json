@@ -1,0 +1,6 @@
+{
+  "name": "Inkline",
+  "description": "A literary reading companion for highlighting passages, saving page bookmarks, writing side notes, and creating properly attributed quote cards with Philippine Data Privacy Act compliance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
