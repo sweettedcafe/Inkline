@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BookRecord, HighlightRecord } from '../types';
 import { formatAttributionLine, formatProperQuote } from '../lib/citations';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface DashboardViewProps {
   books: BookRecord[];
@@ -118,6 +119,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <Upload className="w-4 h-4 shrink-0" />
               Upload PDF Book
             </button>
+            <PWAInstallButton label="Install App" />
           </div>
         </div>
 

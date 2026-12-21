@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.inkline_plum.twa",
+        "sha256_cert_fingerprints": ["D8:FF:45:2B:F2:5C:A3:BC:31:36:C0:ED:11:19:21:E1:97:E9:DF:F2:E8:62:0A:85:16:8C:F3:63:F5:78:2C:E7"]
+      }
+    }]

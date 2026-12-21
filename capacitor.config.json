@@ -1,0 +1,12 @@
+{
+  "appId": "app.vercel.inkline_plum.twa",
+  "appName": "Inkline",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#13294B"
+  }
+}

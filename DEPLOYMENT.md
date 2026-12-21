@@ -45,16 +45,26 @@ You can deploy `dist/` to any HTTPS static host:
 - **iOS (Safari):** Tap **Share** → **Add to Home Screen**. `apple-touch-icon.png` (180×180) and `apple-mobile-web-app-capable` are preconfigured in `index.html`.
 - Offline reading of preloaded books and cached assets is powered by Workbox via `vite-plugin-pwa`.
 
-### Option B: Package for Google Play & Apple App Store via Capacitor
+### Option B: Build a Real Installable Android APK (2 Ways)
+
+1. **GitHub Actions (No Android Studio Required):**
+   - Push this repository to GitHub (includes `capacitor.config.json` and `.github/workflows/build-android-apk.yml`).
+   - Open the **Actions** tab → select **Build Inkline Android APK** → click **Run workflow**.
+   - Download the generated `Inkline-Android-APK` (`app-debug.apk`) artifact.
+2. **PWABuilder (From your live Vercel URL):**
+   - Open [pwabuilder.com](https://www.pwabuilder.com/), enter your live Vercel URL, and package as an Android APK/AAB.
+3. **Wire the One-Tap APK Download Button in the App:**
+   - Upload your compiled `inkline.apk` to GitHub Releases or `public/downloads/inkline.apk`.
+   - Set `VITE_ANDROID_APK_URL` in Vercel **Project Settings → Environment Variables** (e.g. `https://your-app.vercel.app/downloads/inkline.apk` or your GitHub Release link) and redeploy.
+
+### Option C: Build Locally with Capacitor
 ```bash
-npm install @capacitor/core @capacitor/cli
-npx cap init Inkline ph.inkline.reader --web-dir dist
+npm install @capacitor/core @capacitor/cli @capacitor/android
 npm run build
 npx cap add android
-npx cap add ios
-npx cap sync
+npx cap sync android
+npx cap open android
 ```
-Open in Android Studio (`npx cap open android`) or Xcode (`npx cap open ios`) to sign and submit.
 
 ---
 
